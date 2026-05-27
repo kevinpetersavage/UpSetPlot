@@ -169,7 +169,7 @@ def from_indicators(indicators, data=None):
                        val1    val2   val3
     val1  val2  val3
     True  False True   <NA>    male   <NA>
-    False True  True    0.7    <NA>   <NA>
+    False True  True    0.7     NaN   <NA>
     True  False False  <NA>  female  23000
     False False False   0.9  female  78000
     """
@@ -197,7 +197,10 @@ def from_indicators(indicators, data=None):
             # column array
             indicators = data[indicators]
 
-    indicators = pd.DataFrame(indicators).fillna(False).infer_objects()
+    indicators = pd.DataFrame(indicators).fillna(False)
+    for col in indicators.columns:
+        if indicators[col].dtype == object:
+            indicators[col] = indicators[col].astype(bool)
     # drop all-False (should we be dropping all-True also? making an option?)
     indicators = indicators.loc[:, indicators.any(axis=0)]
 
@@ -300,8 +303,7 @@ def from_memberships(memberships, data=None):
     if df.shape[1] == 0:
         raise ValueError("Require at least one category. None were found.")
     df.sort_index(axis=1, inplace=True)
-    df.fillna(False, inplace=True)
-    df = df.astype(bool)
+    df = df.fillna(False).astype(bool)
     df.set_index(list(df.columns), inplace=True)
     if data is None:
         return df.assign(ones=1)["ones"]
@@ -382,7 +384,7 @@ def from_contents(contents, data=None, id_column="id"):
     df = pd.concat(cat_series, axis=1, sort=False)
     if id_column in df.columns:
         raise ValueError("A category cannot be named %r" % id_column)
-    df.fillna(False, inplace=True)
+    df = df.fillna(False).astype(bool)
     cat_names = list(df.columns)
 
     if data is not None:
@@ -399,4 +401,22 @@ def from_contents(contents, data=None, id_column="id"):
         df = df.reindex(index=data.index).fillna(False)
         df = pd.concat([data, df], axis=1, sort=False)
     df.index.name = id_column
-    return df.reset_index().set_index(cat_names)
+    df = df.reset_index().set_index(cat_names)
+    if isinstance(df.index, pd.MultiIndex):
+        new_levels = []
+        for i in range(df.index.nlevels):
+            level = df.index.levels[i]
+            if level.dtype == object:
+                try:
+                    level = level.astype(bool)
+                except (ValueError, TypeError):
+                    pass
+            new_levels.append(level)
+        df.index = df.index.set_levels(new_levels)
+    else:
+        if df.index.dtype == object:
+            try:
+                df.index = df.index.astype(bool)
+            except (ValueError, TypeError):
+                pass
+    return df
