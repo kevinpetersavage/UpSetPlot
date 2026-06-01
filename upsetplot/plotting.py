@@ -518,7 +518,10 @@ class UpSet:
             data = gb[sum_over].sum()
         data = data.unstack(by).fillna(0)
         if isinstance(colors, str):
-            colors = matplotlib.cm.get_cmap(colors)
+            try:
+                colors = matplotlib.colormaps[colors]
+            except AttributeError:
+                colors = matplotlib.cm.get_cmap(colors)
         elif isinstance(colors, typing.Mapping):
             colors = data.columns.map(colors).values
             if pd.isna(colors).any():
@@ -811,7 +814,10 @@ class UpSet:
             *self._swapaxes(x, y),
             s=s,
             zorder=10,
-            **styles.rename(columns=style_columns),
+            **{
+                k: np.asarray(v) if hasattr(v, "values") else v
+                for k, v in styles.rename(columns=style_columns).items()
+            },
         )
 
         # Plot lines
