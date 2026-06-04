@@ -1,24 +1,51 @@
 [tool.ruff]
-extend-include = ["*.ipynb"]
+extend-include = [
+    "*.ipynb",
+]
 target-version = "py38"
 
 [tool.ruff.lint]
-# see https://docs.astral.sh/ruff/rules/
 select = [
-    # Pyflakes
     "F",
-    # Pycodestyle
     "E",
     "UP",
     "W",
-    # isort
     "I",
-    "B",  # bugbear
-    "C4",  # comprehensions
-    "PT",  # pytest
-    "SIM",  # simplify
+    "B",
+    "C4",
+    "PT",
+    "SIM",
 ]
 ignore = [
-    "B007",  # breaks for pandas.query
+    "B007",
     "PT011",
 ]
+
+[project]
+name = "UpSetPlot"
+version = "0.10.dev1"
+description = "Draw Lex et al.s UpSet plots with Pandas and Matplotlib"
+authors = [
+    { name = "Joel Nothman", email = "joel.nothman@gmail.com" },
+]
+readme = "README.rst"
+dependencies = [
+    "pandas>=0.23",
+    "matplotlib>=2.0",
+]
+license = "BSD-3-Clause"
+requires-python = ">=3.8"
+
+[project.optional-dependencies]
+testing = [
+    "pytest>=2.7",
+    "pytest-cov",
+    "seaborn",
+    "scikit-learn",
+]
+
+[build-system]
+requires = [
+    "setuptools>=61.0",
+]
+build-backend = "setuptools.build_meta"
