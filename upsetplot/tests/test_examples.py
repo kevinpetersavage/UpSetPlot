@@ -16,4 +16,5 @@ def test_example(path):
     pytest.importorskip("seaborn")
     env = os.environ.copy()
     env["PYTHONPATH"] = os.getcwd() + ":" + env.get("PYTHONPATH", "")
+    env["MPLBACKEND"] = "Agg"
     subprocess.check_output([sys.executable, path], env=env)

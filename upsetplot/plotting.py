@@ -518,7 +518,10 @@ class UpSet:
             data = gb[sum_over].sum()
         data = data.unstack(by).fillna(0)
         if isinstance(colors, str):
-            colors = matplotlib.cm.get_cmap(colors)
+            try:
+                colors = matplotlib.colormaps[colors]
+            except AttributeError:
+                colors = matplotlib.cm.get_cmap(colors)
         elif isinstance(colors, typing.Mapping):
             colors = data.columns.map(colors).values
             if pd.isna(colors).any():
@@ -792,10 +795,10 @@ class UpSet:
                 }
             )
         )
-        styles["linewidth"].fillna(1, inplace=True)
-        styles["facecolor"].fillna(self._facecolor, inplace=True)
-        styles["edgecolor"].fillna(styles["facecolor"], inplace=True)
-        styles["linestyle"].fillna("solid", inplace=True)
+        styles["linewidth"] = styles["linewidth"].fillna(1)
+        styles["facecolor"] = styles["facecolor"].fillna(self._facecolor)
+        styles["edgecolor"] = styles["edgecolor"].fillna(styles["facecolor"])
+        styles["linestyle"] = styles["linestyle"].fillna("solid")
         del styles["hatch"]  # not supported in matrix (currently)
 
         x = np.repeat(np.arange(len(data)), n_cats)
@@ -811,7 +814,10 @@ class UpSet:
             *self._swapaxes(x, y),
             s=s,
             zorder=10,
-            **styles.rename(columns=style_columns),
+            **{
+                k: np.asarray(v) if hasattr(v, "values") else v
+                for k, v in styles.rename(columns=style_columns).items()
+            },
         )
 
         # Plot lines
@@ -961,7 +967,7 @@ class UpSet:
 
         max_total = self.totals.max()
         if self._horizontal:
-            orig_ax.set_xlim(max_total, 0)
+            orig_ax.set_xlim(max(0.1, max_total), 0)
         for x in ["top", "left", "right"]:
             ax.spines[self._reorient(x)].set_visible(False)
         ax.yaxis.set_visible(False)
